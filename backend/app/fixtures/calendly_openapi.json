@@ -1,0 +1,219 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Calendly Developer API",
+    "version": "2.0.0",
+    "description": "Retrieve Calendly organization memberships, users, scheduled events, and activity logs. Rate limit: 100 req/min per token (see X-RateLimit-Remaining and Retry-After). Pagination uses cursor query param page_token and pagination.next_page_token."
+  },
+  "servers": [
+    {
+      "url": "https://api.calendly.com",
+      "description": "Production Calendly API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "OAuth2Bearer": {
+        "type": "oauth2",
+        "description": "OAuth 2.0 Bearer access token or Personal Access Token (PAT)",
+        "flows": {
+          "authorizationCode": {
+            "authorizationUrl": "https://auth.calendly.com/oauth/authorize",
+            "tokenUrl": "https://auth.calendly.com/oauth/token",
+            "scopes": {
+              "default": "Read user and scheduling data",
+              "organization:read": "Read organization memberships and seats"
+            }
+          }
+        }
+      },
+      "PersonalAccessToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "UserResource": {
+        "type": "object",
+        "properties": {
+          "uri": { "type": "string", "example": "https://api.calendly.com/users/U123" },
+          "name": { "type": "string" },
+          "email": { "type": "string", "format": "email" },
+          "scheduling_url": { "type": "string" },
+          "updated_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "OrganizationMembership": {
+        "type": "object",
+        "properties": {
+          "uri": { "type": "string" },
+          "role": { "type": "string", "enum": ["user", "admin", "owner"] },
+          "user": { "$ref": "#/components/schemas/UserResource" }
+        }
+      },
+      "PaginationMeta": {
+        "type": "object",
+        "properties": {
+          "count": { "type": "integer" },
+          "next_page": { "type": "string", "nullable": true },
+          "next_page_token": { "type": "string", "nullable": true }
+        }
+      }
+    }
+  },
+  "security": [{ "OAuth2Bearer": ["organization:read"] }],
+  "paths": {
+    "/users/me": {
+      "get": {
+        "summary": "Current organization and authenticated user context",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Authenticated user resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "resource": { "$ref": "#/components/schemas/UserResource" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "description": "Unauthorized bearer token" }
+        }
+      }
+    },
+    "/organization_memberships": {
+      "get": {
+        "summary": "List provisioned organization seats, roles, and user profiles",
+        "parameters": [
+          {
+            "name": "organization",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Organization URI filter"
+          },
+          {
+            "name": "count",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "default": 20 },
+            "description": "Number of memberships per page (1-100)"
+          },
+          {
+            "name": "page_token",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "Cursor token for next page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated list of organization memberships",
+            "headers": {
+              "X-RateLimit-Remaining": { "schema": { "type": "integer" } }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "collection": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/OrganizationMembership" }
+                    },
+                    "pagination": { "$ref": "#/components/schemas/PaginationMeta" }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (100 req/min); inspect Retry-After header"
+          }
+        }
+      }
+    },
+    "/scheduled_events": {
+      "get": {
+        "summary": "Retrieve scheduled events for seat utilization metrics",
+        "parameters": [
+          {
+            "name": "organization",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "min_start_time",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "date-time" }
+          },
+          {
+            "name": "page_token",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated scheduled events collection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "collection": { "type": "array" },
+                    "pagination": { "$ref": "#/components/schemas/PaginationMeta" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/activity_log_entries": {
+      "get": {
+        "summary": "Query last login and organization audit activity",
+        "parameters": [
+          {
+            "name": "organization",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "page_token",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Audit log entries list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "collection": { "type": "array" },
+                    "pagination": { "$ref": "#/components/schemas/PaginationMeta" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Demo SaaS Platform API",
+    "version": "1.0.0",
+    "description": "Offline demo OpenAPI fixture for testing IntegrateAI without external network or LLM API keys. Rate limit: 120 requests/minute (HTTP 429 + Retry-After). Pagination: cursor parameter `next_cursor` and `limit`."
+  },
+  "servers": [
+    {
+      "url": "https://api.demo-saas.example.com/v1"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerOAuth2": {
+        "type": "oauth2",
+        "flows": {
+          "clientCredentials": {
+            "tokenUrl": "https://api.demo-saas.example.com/oauth/token",
+            "scopes": {
+              "users:read": "Read user roster",
+              "usage:read": "Read license usage telemetry"
+            }
+          }
+        }
+      },
+      "ApiKeyAuth": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key"
+      }
+    }
+  },
+  "paths": {
+    "/users": {
+      "get": {
+        "summary": "List provisioned SaaS workspace users",
+        "parameters": [
+          { "name": "limit", "in": "query", "required": false, "schema": { "type": "integer" } },
+          { "name": "cursor", "in": "query", "required": false, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "User records and cursor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": { "type": "array" },
+                    "next_cursor": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/usage/licenses": {
+      "get": {
+        "summary": "Retrieve seat utilization and active user telemetry",
+        "parameters": [
+          { "name": "window_days", "in": "query", "required": false, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Seat usage summary",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "total_seats": { "type": "integer" },
+                    "active_seats": { "type": "integer" },
+                    "utilization_pct": { "type": "number" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/oauth/token": {
+      "post": {
+        "summary": "Exchange client credentials for short-lived bearer token",
+        "parameters": [
+          { "name": "grant_type", "in": "query", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Issued access token payload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "access_token": { "type": "string" },
+                    "expires_in": { "type": "integer" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

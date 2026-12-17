@@ -1,0 +1,114 @@
+openapi: 3.0.3
+info:
+  title: HubSpot User Provisioning & Usage API
+  version: v3
+  description: >
+    Manage HubSpot CRM users, seat tiers, and daily API usage metrics.
+    Rate limits: 100 requests per 10 seconds burst limit (returns 429 with Retry-After).
+    Pagination uses cursor query param `after` and response `paging.next.after`.
+servers:
+  - url: https://api.hubapi.com
+components:
+  securitySchemes:
+    PrivateAppBearer:
+      type: http
+      scheme: bearer
+      description: HubSpot Private App Token or OAuth 2.0 Bearer access token
+    OAuth2:
+      type: oauth2
+      flows:
+        authorizationCode:
+          authorizationUrl: https://app.hubspot.com/oauth/authorize
+          tokenUrl: https://api.hubapi.com/oauth/v1/token
+          scopes:
+            settings.users.read: Read CRM users and team assignments
+            account-info.security.read: Read login audit and API usage
+  schemas:
+    HubSpotUser:
+      type: object
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+        roleId:
+          type: string
+        primaryTeamId:
+          type: string
+    PagingNext:
+      type: object
+      properties:
+        next:
+          type: object
+          properties:
+            after:
+              type: string
+security:
+  - OAuth2:
+      - settings.users.read
+paths:
+  /settings/v3/users/:
+    get:
+      summary: Retrieve CRM users, teams, and role assignments
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: after
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Paginated list of HubSpot users
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  results:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/HubSpotUser"
+                  paging:
+                    $ref: "#/components/schemas/PagingNext"
+        "429":
+          description: Burst rate limit exceeded (100 req / 10s)
+  /account-info/v3/api-usage/daily:
+    get:
+      summary: Retrieve daily API call and license usage telemetry
+      parameters: []
+      responses:
+        "200":
+          description: Daily usage records
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  results:
+                    type: array
+  /account-info/v3/activity/login:
+    get:
+      summary: Retrieve user login audit history
+      parameters:
+        - name: after
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Login audit events
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  results:
+                    type: array
+                  paging:
+                    $ref: "#/components/schemas/PagingNext"

@@ -1,0 +1,43 @@
+# Node / Vite Frontend
+node_modules/
+dist/
+.vite/
+*.local
+
+# Environment & Secret Files
+.env
+.env.*
+backend/.env
+backend/.env.*
+!.env.example
+!backend/.env.example
+
+# Python / FastAPI Backend
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage/
+.venv/
+venv/
+env/
+backend/venv/
+backend/.venv/
+
+# SQLite Local Databases & Runtime Data
+backend/data/
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+
+# Logs, OS & Editor Artifacts
+*.log
+*.swp
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

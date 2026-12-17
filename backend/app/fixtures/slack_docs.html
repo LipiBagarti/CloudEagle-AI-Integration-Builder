@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Slack Enterprise Web API Reference</title>
+  </head>
+  <body>
+    <script>console.log("untrusted script ignored");</script>
+    <main>
+      <h1>Slack Enterprise Web API</h1>
+      <p>Base URL: <code>https://slack.com/api</code></p>
+
+      <section id="authentication">
+        <h2>Authentication</h2>
+        <p>
+          Authenticate requests using an <strong>OAuth 2.0 Bearer</strong> token via the
+          <code>Authorization: Bearer xoxb-...</code> header. Required read-only scopes:
+          <code>users:read</code>, <code>users:read.email</code>, and <code>admin.users:read</code>.
+        </p>
+      </section>
+
+      <section id="rate-limits">
+        <h2>Rate Limits &amp; Pagination</h2>
+        <p>
+          Rate Limit: Tier 3 endpoints permit <strong>50+ requests per minute</strong>. Exceeding
+          limits returns <code>HTTP 429</code> with a <code>Retry-After</code> header in seconds.
+          Pagination uses cursor parameters: pass <code>cursor</code> from
+          <code>response_metadata.next_cursor</code> along with <code>limit</code>.
+        </p>
+      </section>
+
+      <section id="endpoints">
+        <h2>Endpoints</h2>
+
+        <article>
+          <h3>List Workspace Users</h3>
+          <p><code>GET /users.list</code> — Retrieves all members and guest accounts in a workspace.</p>
+          <table>
+            <thead>
+              <tr><th>Parameter</th><th>In</th><th>Type</th><th>Required</th><th>Description</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>cursor</td><td>query</td><td>string</td><td>false</td><td>Cursor from response_metadata.next_cursor</td></tr>
+              <tr><td>limit</td><td>query</td><td>integer</td><td>false</td><td>Maximum members per page (default 100)</td></tr>
+            </tbody>
+          </table>
+          <p>Response 200 JSON fields: <code>ok</code>, <code>members[]</code> (id, name, deleted, profile.email), <code>response_metadata.next_cursor</code></p>
+        </article>
+
+        <article>
+          <h3>Team Billable Info</h3>
+          <p><code>GET /team.billableInfo</code> — Returns active vs inactive billable seat status per user.</p>
+          <table>
+            <thead>
+              <tr><th>Parameter</th><th>In</th><th>Type</th><th>Required</th><th>Description</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>user</td><td>query</td><td>string</td><td>false</td><td>Optional user ID filter</td></tr>
+              <tr><td>cursor</td><td>query</td><td>string</td><td>false</td><td>Pagination cursor</td></tr>
+            </tbody>
+          </table>
+          <p>Response 200 JSON fields: <code>ok</code>, <code>billable_info</code> (billing_active map)</p>
+        </article>
+
+        <article>
+          <h3>Team Access Logs</h3>
+          <p><code>GET /team.accessLogs</code> — Fetches recent user login timestamps and client metadata.</p>
+          <table>
+            <thead>
+              <tr><th>Parameter</th><th>In</th><th>Type</th><th>Required</th><th>Description</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>count</td><td>query</td><td>integer</td><td>false</td><td>Entries per page</td></tr>
+              <tr><td>page</td><td>query</td><td>integer</td><td>false</td><td>Page number</td></tr>
+            </tbody>
+          </table>
+          <p>Response 200 JSON fields: <code>ok</code>, <code>logins[]</code> (user_id, date_last, ip, user_agent)</p>
+        </article>
+      </section>
+    </main>
+  </body>
+</html>
